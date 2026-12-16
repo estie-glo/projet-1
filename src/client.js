@@ -2,7 +2,10 @@
 const { createConnection } = require('node:net');
 const { createInterface } = require('node:readline');
 
-const [sender = 'alice', msg = 'Bonjour le groupe', group = 'atelier'] = process.argv.slice(2);
+const [sender = 'alice', action = 'gbroadcast', group = 'atelier', extra] = process.argv.slice(2);
+const command = { sender, action, group };
+if (action === 'gbroadcast') command.msg = extra ?? 'Bonjour le groupe';
+else if (extra) command.dest = extra;
 const socket = createConnection(Number(process.env.PORT ?? 7011), '127.0.0.1');
 const replies = createInterface({ input: socket });
 let welcomed = false;
@@ -20,7 +23,7 @@ replies.on('line', line => {
       throw new Error('Le serveur n’a pas confirmé le nom présenté.');
     }
     welcomed = true;
-    socket.end(`${JSON.stringify({ sender, action: 'gbroadcast', group, msg })}\n`);
+    socket.end(`${JSON.stringify(command)}\n`);
   } catch (error) {
     socket.destroy(error);
   }

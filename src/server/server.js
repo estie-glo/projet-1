@@ -6,24 +6,49 @@ const { join } = require('node:path');
 const { Policy } = require('../common/policy/policy');
 const { DOMAIN } = require('../common/policy/domain');
 
-const { createGroups, factsFor } = require('./groups');
+const { createGroups, factsFor, newGroup } = require('./groups');
 
 const PARTICIPANTS = ['alice', 'bob', 'carol'];
 const groups = createGroups();
 
+const COMMANDS = ['gbroadcast', 'cgroupe', 'join', 'leave'];
+
+// Applique l'effet d'une commande déjà autorisée par la politique.
+function apply(user, input, verdict) {
+  const group = groups.get(input.group);
+  switch (input.action) {
+    case 'gbroadcast':
+      group.messages.push({ sender: user, msg: input.msg, recipients: verdict.recipients });
+      return { status: 'delivered', count: verdict.recipients.length };
+    case 'cgroupe': {
+      const created = newGroup(user);
+      created.events.push({ type: 'created', user });
+      groups.set(input.group, created);
+      return { status: 'ok' };
+    }
+    case 'join':
+      group.members.add(user);
+      group.roles.set(user, 'member');
+      group.events.push({ type: 'joined', user });
+      return { status: 'ok' };
+    case 'leave':
+      group.members.delete(user);
+      group.roles.delete(user);
+      group.events.push({ type: 'left', user });
+      return { status: 'ok' };
+  }
+}
+
 function dispatch(user, input, policy) {
-  if (!input || input.sender !== user || input.action !== 'gbroadcast'
+  if (!input || input.sender !== user || !COMMANDS.includes(input.action)
     || typeof input.group !== 'string' || !input.group.trim()
-    || typeof input.msg !== 'string' || !input.msg.trim()) {
+    || (input.action === 'gbroadcast' && (typeof input.msg !== 'string' || !input.msg.trim()))) {
     return { status: 'invalid-request' };
   }
   const request = { user, action: input.action, group: input.group };
   const verdict = policy.decide(request, factsFor(input.group, groups));
   if (!verdict.allowed) return { status: 'denied', code: 'not-allowed' };
-
-  // Le banc simule la remise. Le texte et les destinataires sont enregistrés après autorisation.
-  groups.get(input.group).messages.push({ sender: user, msg: input.msg, recipients: verdict.recipients });
-  return { status: 'delivered', count: verdict.recipients.length };
+  return apply(user, input, verdict);
 }
 
 async function main() {

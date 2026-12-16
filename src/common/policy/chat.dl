@@ -6,3 +6,12 @@ allow(U, "gbroadcast", G, "-") :- request(U, "gbroadcast", G, "-"), member(G, U)
 
 % Un message de groupe est livré aux autres membres.
 deliver(D) :- request(U, "gbroadcast", G, "-"), member(G, D), U != D.
+
+% Créer un groupe : le nom doit être libre.
+allow(U, "cgroupe", G, "-") :- request(U, "cgroupe", G, "-"), not(group(G)).
+
+% Entrer dans un groupe ouvert : il existe, on n'en est pas membre et on n'y est pas banni.
+allow(U, "join", G, "-") :- request(U, "join", G, "-"), group(G), not(member(G, U)), not(banned(G, U)).
+
+% Quitter un groupe : il faut en être membre, et le propriétaire ne peut pas partir.
+allow(U, "leave", G, "-") :- request(U, "leave", G, "-"), member(G, U), not(role(G, U, "owner")).
