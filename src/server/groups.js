@@ -1,11 +1,10 @@
 'use strict';
-// État des groupes du serveur et description de cet état pour le moteur Datalog.
 
 function newGroup(owner) {
   return {
     owner,
     members: new Set([owner]),
-    roles: new Map([[owner, 'owner']]), // un seul rôle par membre : owner, admin ou member
+    roles: new Map([[owner, 'owner']]),
     invited: new Set(),
     banned: new Set(),
     messages: [],
@@ -13,7 +12,6 @@ function newGroup(owner) {
   };
 }
 
-// Groupes présents au démarrage : atelier, dont Alice est propriétaire, avec Bob comme membre.
 function createGroups() {
   const groups = new Map();
   const atelier = newGroup('alice');
@@ -23,7 +21,6 @@ function createGroups() {
   return groups;
 }
 
-// Les faits (EDB) qui décrivent un groupe. Un groupe inconnu ne produit aucun fait.
 function factsFor(name, groups) {
   const group = groups.get(name);
   if (!group) return [];

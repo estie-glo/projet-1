@@ -1,34 +1,21 @@
-% Politique des droits de la messagerie.
-% Le serveur fournit les faits ; ces règles décident.
-
-% Écrire dans un groupe : il faut en être membre.
 allow(U, "gbroadcast", G, "-") :- request(U, "gbroadcast", G, "-"), member(G, U).
 
-% Un message de groupe est livré aux autres membres.
 deliver(D) :- request(U, "gbroadcast", G, "-"), member(G, D), U != D.
 
-% Créer un groupe : le nom doit être libre.
 allow(U, "cgroupe", G, "-") :- request(U, "cgroupe", G, "-"), not(group(G)).
 
-% Entrer dans un groupe : il existe, on a une invitation, on n'en est pas membre et on n'y est pas banni.
 allow(U, "join", G, "-") :- request(U, "join", G, "-"), group(G), invited(G, U), not(member(G, U)), not(banned(G, U)).
 
-% Quitter un groupe : il faut en être membre, et le propriétaire ne peut pas partir.
 allow(U, "leave", G, "-") :- request(U, "leave", G, "-"), member(G, U), not(role(G, U, "owner")).
 
-% Les trois consultations ont la même condition : être membre du groupe.
 allow(U, "members", G, "-") :- request(U, "members", G, "-"), member(G, U).
 allow(U, "msgs", G, "-") :- request(U, "msgs", G, "-"), member(G, U).
 allow(U, "states", G, "-") :- request(U, "states", G, "-"), member(G, U).
 
-% Inviter : un membre invite un compte qui n'est ni membre, ni banni, ni déjà invité.
 allow(U, "invite", G, D) :- request(U, "invite", G, D), member(G, U), not(member(G, D)), not(banned(G, D)), not(invited(G, D)).
 
-% Exclure : le propriétaire exclut un autre membre.
 allow(U, "kick", G, D) :- request(U, "kick", G, D), role(G, U, "owner"), member(G, D), U != D.
 
-% Bannir : le propriétaire bannit un autre compte qui n'est pas déjà banni.
 allow(U, "ban", G, D) :- request(U, "ban", G, D), role(G, U, "owner"), U != D, not(banned(G, D)).
 
-% Débannir : le propriétaire lève un bannissement existant.
 allow(U, "unban", G, D) :- request(U, "unban", G, D), role(G, U, "owner"), banned(G, D).

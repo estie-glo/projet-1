@@ -8,14 +8,12 @@ const { DOMAIN } = require('../../src/common/policy/domain');
 const SOURCE = fs.readFileSync(path.join(__dirname, '../../src/common/policy/chat.dl'), 'utf8');
 const fact = (predicate, ...terms) => ({ predicate, terms });
 
-// État de départ : Alice propriétaire, Bob membre, Carol à l'extérieur.
 const atelier = [
   fact('group', 'atelier'),
   fact('member', 'atelier', 'alice'), fact('role', 'atelier', 'alice', 'owner'),
   fact('member', 'atelier', 'bob'), fact('role', 'atelier', 'bob', 'member'),
 ];
 
-// [description, utilisateur, action, groupe, cible, faits en plus, décision attendue]
 const CAS = [
   ['cgroupe : nom libre', 'bob', 'cgroupe', 'projet', '-', [], true],
   ['cgroupe : nom déjà pris', 'bob', 'cgroupe', 'atelier', '-', [], false],

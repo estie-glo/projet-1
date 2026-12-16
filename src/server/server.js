@@ -18,7 +18,6 @@ const NEEDS_REASON = ['kick', 'ban'];
 
 const isText = value => typeof value === 'string' && value.trim() !== '';
 
-// Étape 3, question 1 : la demande est-elle bien formée ?
 function isWellFormed(user, input) {
   if (!input || input.sender !== user || !COMMANDS.includes(input.action) || !isText(input.group)) return false;
   if (input.action === 'gbroadcast' && !isText(input.msg)) return false;
@@ -32,7 +31,6 @@ function removeMember(group, name) {
   group.roles.delete(name);
 }
 
-// Étape 3, question 3 : applique l'effet d'une commande déjà autorisée.
 function apply(user, input, verdict) {
   const group = groups.get(input.group);
   switch (input.action) {
@@ -46,7 +44,7 @@ function apply(user, input, verdict) {
       return { status: 'ok' };
     }
     case 'join':
-      group.invited.delete(user); // l'invitation est consommée à l'entrée
+      group.invited.delete(user);
       group.members.add(user);
       group.roles.set(user, 'member');
       group.events.push({ type: 'joined', user });
@@ -82,7 +80,6 @@ function apply(user, input, verdict) {
   }
 }
 
-// Étape 3, question 2 : un seul point de décision.
 function dispatch(user, input, policy) {
   if (!isWellFormed(user, input)) return { status: 'invalid-request' };
   const dest = NEEDS_DEST.includes(input.action) ? input.dest : '-';
@@ -104,7 +101,6 @@ async function main() {
       let input;
       try { input = JSON.parse(line); } catch { reply({ status: 'invalid-json' }); return; }
       if (!user) {
-        // Le banc associe à la connexion un nom parmi les comptes fictifs.
         if (input?.action !== 'client-hello' || !PARTICIPANTS.includes(input.sender)) {
           reply({ status: 'invalid-request' });
           return;
