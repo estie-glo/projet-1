@@ -11,9 +11,28 @@ const { createGroups, factsFor, newGroup } = require('./groups');
 const PARTICIPANTS = ['alice', 'bob', 'carol'];
 const groups = createGroups();
 
-const COMMANDS = ['gbroadcast', 'cgroupe', 'join', 'leave'];
+const COMMANDS = ['gbroadcast', 'cgroupe', 'join', 'leave', 'members', 'msgs', 'states',
+  'invite', 'kick', 'ban', 'unban'];
+const NEEDS_DEST = ['invite', 'kick', 'ban', 'unban'];
+const NEEDS_REASON = ['kick', 'ban'];
 
-// Applique l'effet d'une commande déjà autorisée par la politique.
+const isText = value => typeof value === 'string' && value.trim() !== '';
+
+// Étape 3, question 1 : la demande est-elle bien formée ?
+function isWellFormed(user, input) {
+  if (!input || input.sender !== user || !COMMANDS.includes(input.action) || !isText(input.group)) return false;
+  if (input.action === 'gbroadcast' && !isText(input.msg)) return false;
+  if (NEEDS_DEST.includes(input.action) && !PARTICIPANTS.includes(input.dest)) return false;
+  if (NEEDS_REASON.includes(input.action) && !isText(input.reason)) return false;
+  return true;
+}
+
+function removeMember(group, name) {
+  group.members.delete(name);
+  group.roles.delete(name);
+}
+
+// Étape 3, question 3 : applique l'effet d'une commande déjà autorisée.
 function apply(user, input, verdict) {
   const group = groups.get(input.group);
   switch (input.action) {
@@ -27,25 +46,47 @@ function apply(user, input, verdict) {
       return { status: 'ok' };
     }
     case 'join':
+      group.invited.delete(user); // l'invitation est consommée à l'entrée
       group.members.add(user);
       group.roles.set(user, 'member');
       group.events.push({ type: 'joined', user });
       return { status: 'ok' };
     case 'leave':
-      group.members.delete(user);
-      group.roles.delete(user);
+      removeMember(group, user);
       group.events.push({ type: 'left', user });
+      return { status: 'ok' };
+    case 'members':
+      return { status: 'ok', members: [...group.members] };
+    case 'msgs':
+      return { status: 'ok', messages: group.messages.map(({ sender, msg }) => ({ sender, msg })) };
+    case 'states':
+      return { status: 'ok', events: group.events };
+    case 'invite':
+      group.invited.add(input.dest);
+      group.events.push({ type: 'invited', user: input.dest, by: user });
+      return { status: 'ok' };
+    case 'kick':
+      removeMember(group, input.dest);
+      group.events.push({ type: 'kicked', user: input.dest, by: user, reason: input.reason });
+      return { status: 'ok' };
+    case 'ban':
+      group.banned.add(input.dest);
+      removeMember(group, input.dest);
+      group.invited.delete(input.dest);
+      group.events.push({ type: 'banned', user: input.dest, by: user, reason: input.reason });
+      return { status: 'ok' };
+    case 'unban':
+      group.banned.delete(input.dest);
+      group.events.push({ type: 'unbanned', user: input.dest, by: user });
       return { status: 'ok' };
   }
 }
 
+// Étape 3, question 2 : un seul point de décision.
 function dispatch(user, input, policy) {
-  if (!input || input.sender !== user || !COMMANDS.includes(input.action)
-    || typeof input.group !== 'string' || !input.group.trim()
-    || (input.action === 'gbroadcast' && (typeof input.msg !== 'string' || !input.msg.trim()))) {
-    return { status: 'invalid-request' };
-  }
-  const request = { user, action: input.action, group: input.group };
+  if (!isWellFormed(user, input)) return { status: 'invalid-request' };
+  const dest = NEEDS_DEST.includes(input.action) ? input.dest : '-';
+  const request = { user, action: input.action, group: input.group, dest };
   const verdict = policy.decide(request, factsFor(input.group, groups));
   if (!verdict.allowed) return { status: 'denied', code: 'not-allowed' };
   return apply(user, input, verdict);

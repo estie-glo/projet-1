@@ -18,7 +18,8 @@ const DOMAIN = {
     ['banned', 2, 'edb'],    // banned(groupe, utilisateur)
   ],
   // Tous les symboles écrits entre guillemets dans chat.dl doivent figurer ici.
-  atoms: ['-', 'gbroadcast', 'cgroupe', 'join', 'leave', 'owner'],
+  atoms: ['-', 'gbroadcast', 'cgroupe', 'join', 'leave', 'owner',
+    'members', 'msgs', 'states', 'invite', 'kick', 'ban', 'unban'],
 };
 
 module.exports = { DOMAIN };
