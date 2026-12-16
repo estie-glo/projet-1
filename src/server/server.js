@@ -12,8 +12,8 @@ const PARTICIPANTS = ['alice', 'bob', 'carol'];
 const groups = createGroups();
 
 const COMMANDS = ['gbroadcast', 'cgroupe', 'join', 'leave', 'members', 'msgs', 'states',
-  'invite', 'kick', 'ban', 'unban'];
-const NEEDS_DEST = ['invite', 'kick', 'ban', 'unban'];
+  'invite', 'kick', 'ban', 'unban', 'promote', 'demote', 'mute', 'unmute'];
+const NEEDS_DEST = ['invite', 'kick', 'ban', 'unban', 'promote', 'demote', 'mute', 'unmute'];
 const NEEDS_REASON = ['kick', 'ban'];
 
 const isText = value => typeof value === 'string' && value.trim() !== '';
@@ -29,6 +29,7 @@ function isWellFormed(user, input) {
 function removeMember(group, name) {
   group.members.delete(name);
   group.roles.delete(name);
+  group.muted.delete(name);
 }
 
 function apply(user, input, verdict) {
@@ -54,7 +55,10 @@ function apply(user, input, verdict) {
       group.events.push({ type: 'left', user });
       return { status: 'ok' };
     case 'members':
-      return { status: 'ok', members: [...group.members] };
+      return {
+        status: 'ok',
+        members: [...group.members].map(name => ({ name, role: group.roles.get(name) ?? 'member' })),
+      };
     case 'msgs':
       return { status: 'ok', messages: group.messages.map(({ sender, msg }) => ({ sender, msg })) };
     case 'states':
@@ -76,6 +80,22 @@ function apply(user, input, verdict) {
     case 'unban':
       group.banned.delete(input.dest);
       group.events.push({ type: 'unbanned', user: input.dest, by: user });
+      return { status: 'ok' };
+    case 'promote':
+      group.roles.set(input.dest, 'admin');
+      group.events.push({ type: 'promoted', user: input.dest, by: user });
+      return { status: 'ok' };
+    case 'demote':
+      group.roles.set(input.dest, 'member');
+      group.events.push({ type: 'demoted', user: input.dest, by: user });
+      return { status: 'ok' };
+    case 'mute':
+      group.muted.add(input.dest);
+      group.events.push({ type: 'muted', user: input.dest, by: user });
+      return { status: 'ok' };
+    case 'unmute':
+      group.muted.delete(input.dest);
+      group.events.push({ type: 'unmuted', user: input.dest, by: user });
       return { status: 'ok' };
   }
 }

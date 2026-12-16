@@ -1,4 +1,5 @@
-allow(U, "gbroadcast", G, "-") :- request(U, "gbroadcast", G, "-"), member(G, U).
+allow(U, "gbroadcast", G, "-") :- request(U, "gbroadcast", G, "-"), member(G, U), not(muted(G, U)).
+allow(U, "gbroadcast", G, "-") :- request(U, "gbroadcast", G, "-"), group_admin(G, U).
 
 deliver(D) :- request(U, "gbroadcast", G, "-"), member(G, D), U != D.
 
@@ -14,8 +15,22 @@ allow(U, "states", G, "-") :- request(U, "states", G, "-"), member(G, U).
 
 allow(U, "invite", G, D) :- request(U, "invite", G, D), member(G, U), not(member(G, D)), not(banned(G, D)), not(invited(G, D)).
 
-allow(U, "kick", G, D) :- request(U, "kick", G, D), role(G, U, "owner"), member(G, D), U != D.
+allow(U, "kick", G, D) :- request(U, "kick", G, D), above(G, U, D).
 
-allow(U, "ban", G, D) :- request(U, "ban", G, D), role(G, U, "owner"), U != D, not(banned(G, D)).
+allow(U, "ban", G, D) :- request(U, "ban", G, D), role(G, U, "owner"), U != D, not(role(G, D, "owner")), not(role(G, D, "admin")), not(banned(G, D)).
 
-allow(U, "unban", G, D) :- request(U, "unban", G, D), role(G, U, "owner"), banned(G, D).
+allow(U, "unban", G, D) :- request(U, "unban", G, D), group_admin(G, U), banned(G, D).
+
+rank("owner", 3).
+rank("admin", 2).
+rank("member", 1).
+
+group_admin(G, U) :- role(G, U, "owner").
+group_admin(G, U) :- role(G, U, "admin").
+
+above(G, U, D) :- role(G, U, RU), role(G, D, RD), rank(RU, NU), rank(RD, ND), NU > ND.
+
+allow(U, "promote", G, D) :- request(U, "promote", G, D), role(G, U, "owner"), role(G, D, "member").
+allow(U, "demote", G, D) :- request(U, "demote", G, D), role(G, U, "owner"), role(G, D, "admin").
+allow(U, "mute", G, D) :- request(U, "mute", G, D), above(G, U, D), not(muted(G, D)).
+allow(U, "unmute", G, D) :- request(U, "unmute", G, D), group_admin(G, U), muted(G, D).

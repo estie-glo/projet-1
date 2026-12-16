@@ -29,9 +29,9 @@ describe('Politique : écrire dans un groupe', function () {
       [fact('member', 'atelier', 'alice')],
     );
     assert.equal(verdict.allowed, false);
-    assert.deepEqual(verdict.obstacles, [{
+    assert.deepEqual(verdict.obstacles.find(o => o.rule === 1 && o.depth === 0), {
       rule: 1, depth: 0, kind: 'positive-no-match',
       predicate: 'member', terms: ['atelier', 'carol'], comparison: null,
-    }]);
+    });
   });
 });

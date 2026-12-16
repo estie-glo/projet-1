@@ -11,9 +11,14 @@ const DOMAIN = {
     ['role', 3, 'edb'],
     ['invited', 2, 'edb'],
     ['banned', 2, 'edb'],
+    ['muted', 2, 'edb'],
+    ['rank', 2, 'policy-fact'],
+    ['group_admin', 2, 'idb'],
+    ['above', 3, 'idb'],
   ],
   atoms: ['-', 'gbroadcast', 'cgroupe', 'join', 'leave', 'owner',
-    'members', 'msgs', 'states', 'invite', 'kick', 'ban', 'unban'],
+    'members', 'msgs', 'states', 'invite', 'kick', 'ban', 'unban',
+    'admin', 'member', 'promote', 'demote', 'mute', 'unmute'],
 };
 
 module.exports = { DOMAIN };

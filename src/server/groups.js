@@ -5,6 +5,7 @@ function newGroup(owner) {
     owner,
     members: new Set([owner]),
     roles: new Map([[owner, 'owner']]),
+    muted: new Set(),
     invited: new Set(),
     banned: new Set(),
     messages: [],
@@ -29,6 +30,7 @@ function factsFor(name, groups) {
     facts.push({ predicate: 'member', terms: [name, user] });
     facts.push({ predicate: 'role', terms: [name, user, group.roles.get(user) ?? 'member'] });
   }
+  for (const user of group.muted) facts.push({ predicate: 'muted', terms: [name, user] });
   for (const user of group.invited) facts.push({ predicate: 'invited', terms: [name, user] });
   for (const user of group.banned) facts.push({ predicate: 'banned', terms: [name, user] });
   return facts;
