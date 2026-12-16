@@ -1,0 +1,8 @@
+% Politique des droits de la messagerie.
+% Le serveur fournit les faits ; ces règles décident.
+
+% Écrire dans un groupe : il faut en être membre.
+allow(U, "gbroadcast", G, "-") :- request(U, "gbroadcast", G, "-"), member(G, U).
+
+% Un message de groupe est livré aux autres membres.
+deliver(D) :- request(U, "gbroadcast", G, "-"), member(G, D), U != D.
