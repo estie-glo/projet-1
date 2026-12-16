@@ -10,6 +10,9 @@ const fact = (predicate, ...terms) => ({ predicate, terms });
 
 const atelier = [
   fact('group', 'atelier'),
+  fact('setting', 'atelier', 'join', 'invite'),
+  fact('setting', 'atelier', 'send', 'all'),
+  fact('setting', 'atelier', 'invite', 'all'),
   fact('member', 'atelier', 'alice'), fact('role', 'atelier', 'alice', 'owner'),
   fact('member', 'atelier', 'bob'), fact('role', 'atelier', 'bob', 'member'),
 ];

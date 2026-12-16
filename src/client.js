@@ -2,11 +2,18 @@
 const { createConnection } = require('node:net');
 const { createInterface } = require('node:readline');
 
-const [sender = 'alice', action = 'gbroadcast', group = 'atelier', extra, reason] = process.argv.slice(2);
-const command = { sender, action, group };
-if (action === 'gbroadcast') command.msg = extra ?? 'Bonjour le groupe';
-else if (extra) command.dest = extra;
-if (reason) command.reason = reason;
+const [sender = 'alice', action = 'gbroadcast', group = 'atelier', extra, last] = process.argv.slice(2);
+const command = { sender, action };
+if (action === 'block' || action === 'unblock') command.dest = group;
+else {
+  command.group = group;
+  if (action === 'gbroadcast') command.msg = extra ?? 'Bonjour le groupe';
+  else if (action === 'set') Object.assign(command, { key: extra, value: last });
+  else {
+    if (extra) command.dest = extra;
+    if (last) command.reason = last;
+  }
+}
 const socket = createConnection(Number(process.env.PORT ?? 7011), '127.0.0.1');
 const replies = createInterface({ input: socket });
 let welcomed = false;

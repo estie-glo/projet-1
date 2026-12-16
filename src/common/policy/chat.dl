@@ -1,11 +1,12 @@
-allow(U, "gbroadcast", G, "-") :- request(U, "gbroadcast", G, "-"), member(G, U), not(muted(G, U)).
+allow(U, "gbroadcast", G, "-") :- request(U, "gbroadcast", G, "-"), member(G, U), not(muted(G, U)), not(setting(G, "send", "admins")).
 allow(U, "gbroadcast", G, "-") :- request(U, "gbroadcast", G, "-"), group_admin(G, U).
 
-deliver(D) :- request(U, "gbroadcast", G, "-"), member(G, D), U != D.
+deliver(D) :- request(U, "gbroadcast", G, "-"), member(G, D), U != D, not(blocked(D, U)).
 
 allow(U, "cgroupe", G, "-") :- request(U, "cgroupe", G, "-"), not(group(G)).
 
-allow(U, "join", G, "-") :- request(U, "join", G, "-"), group(G), invited(G, U), not(member(G, U)), not(banned(G, U)).
+allow(U, "join", G, "-") :- request(U, "join", G, "-"), group(G), setting(G, "join", "open"), not(member(G, U)), not(banned(G, U)), has_room(G).
+allow(U, "join", G, "-") :- request(U, "join", G, "-"), group(G), setting(G, "join", "invite"), invited(G, U), not(member(G, U)), not(banned(G, U)), has_room(G).
 
 allow(U, "leave", G, "-") :- request(U, "leave", G, "-"), member(G, U), not(role(G, U, "owner")).
 
@@ -13,7 +14,8 @@ allow(U, "members", G, "-") :- request(U, "members", G, "-"), member(G, U).
 allow(U, "msgs", G, "-") :- request(U, "msgs", G, "-"), member(G, U).
 allow(U, "states", G, "-") :- request(U, "states", G, "-"), member(G, U).
 
-allow(U, "invite", G, D) :- request(U, "invite", G, D), member(G, U), not(member(G, D)), not(banned(G, D)), not(invited(G, D)).
+allow(U, "invite", G, D) :- request(U, "invite", G, D), member(G, U), not(setting(G, "invite", "admins")), not(member(G, D)), not(banned(G, D)), not(invited(G, D)).
+allow(U, "invite", G, D) :- request(U, "invite", G, D), group_admin(G, U), not(member(G, D)), not(banned(G, D)), not(invited(G, D)).
 
 allow(U, "kick", G, D) :- request(U, "kick", G, D), above(G, U, D).
 
@@ -34,3 +36,12 @@ allow(U, "promote", G, D) :- request(U, "promote", G, D), role(G, U, "owner"), r
 allow(U, "demote", G, D) :- request(U, "demote", G, D), role(G, U, "owner"), role(G, D, "admin").
 allow(U, "mute", G, D) :- request(U, "mute", G, D), above(G, U, D), not(muted(G, D)).
 allow(U, "unmute", G, D) :- request(U, "unmute", G, D), group_admin(G, U), muted(G, D).
+
+allow(U, "set", G, "-") :- request(U, "set", G, "-"), group_admin(G, U).
+
+capacity(3).
+size(G, N) :- group(G), count(U, member(G, U), N).
+has_room(G) :- size(G, N), capacity(C), N < C.
+
+allow(U, "block", "-", D) :- request(U, "block", "-", D), U != D.
+allow(U, "unblock", "-", D) :- request(U, "unblock", "-", D), U != D.

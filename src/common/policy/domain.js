@@ -15,10 +15,16 @@ const DOMAIN = {
     ['rank', 2, 'policy-fact'],
     ['group_admin', 2, 'idb'],
     ['above', 3, 'idb'],
+    ['setting', 3, 'edb'],
+    ['blocked', 2, 'edb'],
+    ['capacity', 1, 'policy-fact'],
+    ['size', 2, 'idb'],
+    ['has_room', 1, 'idb'],
   ],
   atoms: ['-', 'gbroadcast', 'cgroupe', 'join', 'leave', 'owner',
     'members', 'msgs', 'states', 'invite', 'kick', 'ban', 'unban',
-    'admin', 'member', 'promote', 'demote', 'mute', 'unmute'],
+    'admin', 'member', 'promote', 'demote', 'mute', 'unmute',
+    'set', 'block', 'unblock', 'open', 'send', 'admins'],
 };
 
 module.exports = { DOMAIN };

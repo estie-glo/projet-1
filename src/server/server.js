@@ -6,23 +6,29 @@ const { join } = require('node:path');
 const { Policy } = require('../common/policy/policy');
 const { DOMAIN } = require('../common/policy/domain');
 
-const { createGroups, factsFor, newGroup } = require('./groups');
+const { createGroups, factsFor, blockFacts, newGroup } = require('./groups');
 
-const PARTICIPANTS = ['alice', 'bob', 'carol'];
+const PARTICIPANTS = ['alice', 'bob', 'carol', 'dave'];
 const groups = createGroups();
+const blocks = new Map();
 
 const COMMANDS = ['gbroadcast', 'cgroupe', 'join', 'leave', 'members', 'msgs', 'states',
-  'invite', 'kick', 'ban', 'unban', 'promote', 'demote', 'mute', 'unmute'];
+  'invite', 'kick', 'ban', 'unban', 'promote', 'demote', 'mute', 'unmute', 'set', 'block', 'unblock'];
 const NEEDS_DEST = ['invite', 'kick', 'ban', 'unban', 'promote', 'demote', 'mute', 'unmute'];
 const NEEDS_REASON = ['kick', 'ban'];
+const PERSONAL = ['block', 'unblock'];
+const SETTINGS = { join: ['open', 'invite'], send: ['all', 'admins'], invite: ['all', 'admins'] };
 
 const isText = value => typeof value === 'string' && value.trim() !== '';
 
 function isWellFormed(user, input) {
-  if (!input || input.sender !== user || !COMMANDS.includes(input.action) || !isText(input.group)) return false;
+  if (!input || input.sender !== user || !COMMANDS.includes(input.action)) return false;
+  if (PERSONAL.includes(input.action)) return PARTICIPANTS.includes(input.dest);
+  if (!isText(input.group)) return false;
   if (input.action === 'gbroadcast' && !isText(input.msg)) return false;
   if (NEEDS_DEST.includes(input.action) && !PARTICIPANTS.includes(input.dest)) return false;
   if (NEEDS_REASON.includes(input.action) && !isText(input.reason)) return false;
+  if (input.action === 'set' && !(Object.hasOwn(SETTINGS, input.key) && SETTINGS[input.key].includes(input.value))) return false;
   return true;
 }
 
@@ -37,7 +43,7 @@ function apply(user, input, verdict) {
   switch (input.action) {
     case 'gbroadcast':
       group.messages.push({ sender: user, msg: input.msg, recipients: verdict.recipients });
-      return { status: 'delivered', count: verdict.recipients.length };
+      return { status: 'delivered' };
     case 'cgroupe': {
       const created = newGroup(user);
       created.events.push({ type: 'created', user });
@@ -97,14 +103,28 @@ function apply(user, input, verdict) {
       group.muted.delete(input.dest);
       group.events.push({ type: 'unmuted', user: input.dest, by: user });
       return { status: 'ok' };
+    case 'set':
+      group.settings[input.key] = input.value;
+      group.events.push({ type: 'setting', by: user, key: input.key, value: input.value });
+      return { status: 'ok' };
+    case 'block':
+      if (!blocks.has(user)) blocks.set(user, new Set());
+      blocks.get(user).add(input.dest);
+      return { status: 'ok' };
+    case 'unblock':
+      blocks.get(user)?.delete(input.dest);
+      return { status: 'ok' };
   }
 }
 
 function dispatch(user, input, policy) {
   if (!isWellFormed(user, input)) return { status: 'invalid-request' };
-  const dest = NEEDS_DEST.includes(input.action) ? input.dest : '-';
-  const request = { user, action: input.action, group: input.group, dest };
-  const verdict = policy.decide(request, factsFor(input.group, groups));
+  const personal = PERSONAL.includes(input.action);
+  const group = personal ? '-' : input.group;
+  const dest = personal || NEEDS_DEST.includes(input.action) ? input.dest : '-';
+  const request = { user, action: input.action, group, dest };
+  const facts = [...factsFor(group, groups), ...blockFacts(user, blocks)];
+  const verdict = policy.decide(request, facts);
   if (!verdict.allowed) return { status: 'denied', code: 'not-allowed' };
   return apply(user, input, verdict);
 }

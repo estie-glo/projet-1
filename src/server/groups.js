@@ -8,6 +8,7 @@ function newGroup(owner) {
     muted: new Set(),
     invited: new Set(),
     banned: new Set(),
+    settings: { join: 'invite', send: 'all', invite: 'all' },
     messages: [],
     events: [],
   };
@@ -33,7 +34,18 @@ function factsFor(name, groups) {
   for (const user of group.muted) facts.push({ predicate: 'muted', terms: [name, user] });
   for (const user of group.invited) facts.push({ predicate: 'invited', terms: [name, user] });
   for (const user of group.banned) facts.push({ predicate: 'banned', terms: [name, user] });
+  for (const [key, value] of Object.entries(group.settings)) {
+    facts.push({ predicate: 'setting', terms: [name, key, value] });
+  }
   return facts;
 }
 
-module.exports = { newGroup, createGroups, factsFor };
+function blockFacts(sender, blocks) {
+  const facts = [];
+  for (const [by, blocked] of blocks) {
+    if (blocked.has(sender)) facts.push({ predicate: 'blocked', terms: [by, sender] });
+  }
+  return facts;
+}
+
+module.exports = { newGroup, createGroups, factsFor, blockFacts };
