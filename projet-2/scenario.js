@@ -22,7 +22,6 @@ async function scenario() {
       { action: 'policy-ok', id, fingerprint, sha256, source, domain: DOMAIN },
       { action: 'facts-ok', group: GROUP, revision: 1, policy: fingerprint, facts },
       { action: 'event', group: GROUP, revision: 2, policy: fingerprint, type: 'muted', by: mute.user, dest: mute.dest },
-      // Événement fictif prévu par l'exercice. La politique de référence refuse cette exclusion.
       { action: 'event', group: GROUP, revision: 3, policy: fingerprint, type: 'kicked', by: kick.user, dest: kick.dest },
     ];
   } finally { policy.close(); }

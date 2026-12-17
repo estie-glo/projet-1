@@ -16,7 +16,7 @@ droits-datalog/
 ## Projet 1 — Serveur de messagerie TCP avec autorisations
 
 ### Objectif
-Implémenter un serveur TCP qui gère des groupes de discussion et applique une politique d'autorisation écrite en Datalog. Le serveur décide si une action (envoi de message, invitation, exclusion, etc.) est autorisée selon les règles et l'état du groupe.
+Implémenter un serveur TCP qui gère des groupes de discussion et applique une politique d'autorisation écrite en Datalog. Le serveur décide si une action est autorisée selon les règles et l'état du groupe.
 
 ### Fonctionnalités principales
 - **Commandes groupe** : `cgroupe`, `join`, `leave`, `invite`, `kick`, `ban`, `unban`, `promote`, `demote`, `mute`, `unmute`, `set`
@@ -91,14 +91,14 @@ allow(U, "mute", G, D) :- request(U, "mute", G, D), can_moderate(G, U, D).
 2. `policy-ok` — texte Datalog + domaine + SHA-256
 3. `facts-ok` — instantané révision 1 (membres: alice/owner, bob/member, carol/member)
 4. `event` révision 2 — `muted` par alice sur bob
-5. `event` révision 3 — `kicked` par bob sur carol (**incohérent**: bob n'a pas le droit)
+5. `event` révision 3 — `kicked` par bob sur carol (incohérent: bob n'a pas le droit)
 
 ### Lancer le projet 2
 ```bash
 cd projet-2
 npm ci
 npm test                    # Test scénario (politique + décisions)
-npm run --silent scenario > scenario.ndjson  # Générer fichier de teste
+npm run --silent scenario > scenario.ndjson  # Générer fichier de test
 npm run serve               # Serveur de rejeu sur port 7012
 ```
 
@@ -220,5 +220,5 @@ npm run serve
 ## Références
 
 - [Maelys Datalog 0.27.1](https://github.com/maelys-dev/maelys-datalog) — Moteur Datalog WASM
-- Spécification complète dans les `LISEZMOI.md` de chaque projet
+- Spécification complète dans les `README.md` de chaque projet
 - Code de la politique : `projet-1/src/common/policy/chat.dl` et `projet-2/src/common/policy/chat.dl`
