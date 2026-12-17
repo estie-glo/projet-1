@@ -12,7 +12,7 @@ const DOMAIN = {
     ['allow', 4, 'query'],
     ['deliver', 1, 'query'],
   ],
-  atoms: ['-', 'owner', 'admin', 'gbroadcast', 'kick', 'mute'],
+  atoms: ['-', 'owner', 'admin', 'gbroadcast', 'kick', 'mute', 'facts', 'join'],
 };
 
 module.exports = { DOMAIN };

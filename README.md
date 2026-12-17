@@ -71,7 +71,7 @@ Développer un client qui :
 | **5** | Dialogue TCP interactif : `client-hello` → `server-hello` → `policy`/`facts` → événements temps réel |
 
 ### Politique du scénario (`projet-2/src/common/policy/chat.dl`)
-Version simplifiée centrée sur `gbroadcast`, `kick`, `mute` et `can_moderate` :
+Version simplifiée centrée sur `gbroadcast`, `kick`, `mute` et `can_moderate`, complétée à l'étape 5 par `facts` (réservé aux membres) et `join` :
 ```datalog
 allow(U, "gbroadcast", G, "-") :- request(U, "gbroadcast", G, "-"), member(G, U), not(muted(G, U)).
 allow(U, "gbroadcast", G, "-") :- request(U, "gbroadcast", G, "-"), member(G, U), role(G, U, "admin").
@@ -83,6 +83,9 @@ can_moderate(G, U, D) :- role(G, U, "owner"), member(G, D), U != D.
 can_moderate(G, U, D) :- role(G, U, "admin"), member(G, D), U != D, not(role(G, D, "owner")), not(role(G, D, "admin")).
 allow(U, "kick", G, D) :- request(U, "kick", G, D), can_moderate(G, U, D).
 allow(U, "mute", G, D) :- request(U, "mute", G, D), can_moderate(G, U, D).
+
+allow(U, "facts", G, "-") :- request(U, "facts", G, "-"), member(G, U).
+allow(U, "join", G, "-") :- request(U, "join", G, "-"), not(member(G, U)).
 ```
 
 ### Scénario de rejeu (`scenario.js`)
@@ -101,13 +104,15 @@ npm test                    # Test scénario (politique + décisions)
 npm run --silent scenario > scenario.ndjson  # Générer fichier de test
 npm run --silent client -- bob --file scenario.ndjson --why "why;gbroadcast;atelier"
 npm run serve               # Serveur de rejeu sur port 7012
+npm run --silent client -- bob --port 7012
 npm run interactive         # Serveur de dialogue (étape 5) sur port 7013
-npm run --silent client -- bob --port 7013
+npm run --silent client -- bob   # puis, dans un autre terminal : client alice, mute;atelier;bob
 ```
 
 ### Tests fournis
 - `scenario.test.js` : Vérifie cohérence du scénario, empreintes, décisions sur les 2 événements
-- `client.test.js` : 10 tests du client (vérification de la politique, copie, `why`, incohérences, trous de révision, dialogue TCP)
+- `client.test.js` : 22 tests des étapes 1 à 4 (politique, 11 transitions, révisions, `why`, données privées, incohérences, deux groupes, politique d'une autre équipe)
+- `dialogue.test.js` : 7 tests de l'étape 5 (`client-hello`, `sender`, événements poussés, `facts-denied`, cadrage TCP)
 
 ---
 
