@@ -99,11 +99,15 @@ cd projet-2
 npm ci
 npm test                    # Test scénario (politique + décisions)
 npm run --silent scenario > scenario.ndjson  # Générer fichier de test
+npm run --silent client -- bob --file scenario.ndjson --why "why;gbroadcast;atelier"
 npm run serve               # Serveur de rejeu sur port 7012
+npm run interactive         # Serveur de dialogue (étape 5) sur port 7013
+npm run --silent client -- bob --port 7013
 ```
 
 ### Tests fournis
 - `scenario.test.js` : Vérifie cohérence du scénario, empreintes, décisions sur les 2 événements
+- `client.test.js` : 10 tests du client (vérification de la politique, copie, `why`, incohérences, trous de révision, dialogue TCP)
 
 ---
 
@@ -181,7 +185,7 @@ Client (Bob)                              Serveur
 6. **Incohérence** : Event refusé par règles mais envoyé → signaler, ne pas appliquer, garder copie
 7. **why vs can** : `why` = local, public seulement ; `can` = serveur, avec données privées
 
-### Commandes à implémenter (Projet 2)
+### Messages du projet 2 (implémentés dans `projet-2/src/client/`)
 
 | Côté | Commande | Description |
 |------|----------|-------------|
@@ -210,9 +214,8 @@ npm run client -- alice
 ### Projet 2
 ```bash
 cd projet-2 && npm ci && npm test
-npm run --silent scenario > scenario.ndjson
-npm run serve
-# Puis connecter un client TCP sur 127.0.0.1:7012
+npm run interactive                         # Terminal 1
+npm run --silent client -- bob --port 7013  # Terminal 2, puis why;gbroadcast;atelier
 ```
 
 ---
